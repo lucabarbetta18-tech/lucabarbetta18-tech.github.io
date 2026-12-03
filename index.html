@@ -1253,4 +1253,45 @@ window.addEventListener('resize',fitRosterTags);
 document.addEventListener('click',function(){setTimeout(fitRosterTags,80)});
 })();
 </script>
+
+<script id="visit-counter">
+(function visitCounter(){
+  var key=location.host+location.pathname.replace(/\/?$/,'/');
+  var base='https://hits.sh/'+key;
+  var total=null,requested=false;
+  function card(){
+    var grid=document.querySelector('.kpi-competition-grid.cup-kpi-grid');
+    if(!grid) return null;
+    var el=document.getElementById('visitCounterCard');
+    if(!el){
+      el=document.createElement('article');
+      el.id='visitCounterCard';
+      el.className='card kpi kpi-placeholder kpi-visit-counter';
+      el.innerHTML='<div class="kpi-placeholder-band kpi-placeholder-title">Ingressi nel sito</div><div class="kpi-placeholder-band kpi-placeholder-value" id="visitCounterValue">—</div><div class="kpi-placeholder-band kpi-placeholder-foot">Visite totali alla dashboard</div>';
+      grid.appendChild(el);
+    }
+    return el;
+  }
+  function sync(){
+    var tech=document.querySelector('.kpi-tech-access.tech-active');
+    var el=document.getElementById('visitCounterCard');
+    if(tech){
+      card();
+      var v=document.getElementById('visitCounterValue');
+      if(v) v.textContent=total==null?'—':Number(total).toLocaleString('it-IT');
+    } else if(el){ el.remove(); }
+  }
+  function load(){
+    if(requested) return; requested=true;
+    // registra la visita
+    var beacon=new Image(); beacon.src=base+'.svg?view=total&t='+Date.now();
+    // legge il totale
+    fetch(base+'.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+      total=(d&&(d.total!=null?d.total:d.count))!=null?(d.total!=null?d.total:d.count):null; sync();
+    }).catch(function(){ total=null; sync(); });
+  }
+  load();
+  new MutationObserver(sync).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+})();
+</script>
 </body></html>
