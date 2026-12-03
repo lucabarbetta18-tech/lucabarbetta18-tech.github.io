@@ -1256,42 +1256,53 @@ document.addEventListener('click',function(){setTimeout(fitRosterTags,80)});
 
 <script id="visit-counter">
 (function visitCounter(){
-  var p=location.pathname; if(p.endsWith('/')) p+='index.html'; var key=location.host+p;
-  var base='https://hits.sh/'+key;
-  var total=null,requested=false;
-  function card(){
-    var grid=document.querySelector('.kpi-competition-grid.cup-kpi-grid');
-    if(!grid) return null;
+  var p=location.pathname; if(p.endsWith('/')) p+='index.html';
+  var base='https://hits.sh/'+location.host+p;
+  var total=null, busy=false, scheduled=false;
+  function ensureCard(grid){
     var el=document.getElementById('visitCounterCard');
-    if(!el){
-      el=document.createElement('article');
-      el.id='visitCounterCard';
-      el.className='card kpi kpi-placeholder kpi-visit-counter';
-      el.innerHTML='<div class="kpi-placeholder-band kpi-placeholder-title">Ingressi nel sito</div><div class="kpi-placeholder-band kpi-placeholder-value" id="visitCounterValue">—</div><div class="kpi-placeholder-band kpi-placeholder-foot">Visite totali alla dashboard</div>';
-      grid.appendChild(el);
-    }
+    if(el) return el;
+    el=document.createElement('article');
+    el.id='visitCounterCard';
+    el.className='card kpi kpi-placeholder kpi-visit-counter';
+    el.innerHTML='<div class="kpi-placeholder-band kpi-placeholder-title">Ingressi nel sito</div><div class="kpi-placeholder-band kpi-placeholder-value" id="visitCounterValue">—</div><div class="kpi-placeholder-band kpi-placeholder-foot">Visite totali alla dashboard</div>';
+    grid.appendChild(el);
     return el;
   }
   function sync(){
-    var tech=document.querySelector('.kpi-tech-access.tech-active');
-    var el=document.getElementById('visitCounterCard');
-    if(tech){
-      card();
-      var v=document.getElementById('visitCounterValue');
-      if(v) v.textContent=total==null?'—':Number(total).toLocaleString('it-IT');
-    } else if(el){ el.remove(); }
+    scheduled=false;
+    if(busy) return; busy=true;
+    try{
+      var grid=document.querySelector('.kpi-competition-grid.cup-kpi-grid');
+      var tech=document.querySelector('.kpi-tech-access.tech-active');
+      var el=document.getElementById('visitCounterCard');
+      if(tech && grid){
+        ensureCard(grid);
+        var v=document.getElementById('visitCounterValue');
+        var txt=total==null?'—':Number(total).toLocaleString('it-IT');
+        if(v && v.textContent!==txt) v.textContent=txt;
+      } else if(el){ el.remove(); }
+    } finally { busy=false; }
+  }
+  function schedule(){
+    if(scheduled) return; scheduled=true;
+    setTimeout(sync,150);
   }
   function load(){
-    if(requested) return; requested=true;
-    // registra la visita
     var beacon=new Image(); beacon.src=base+'.svg?view=total&t='+Date.now();
-    // legge il totale
     fetch(base+'.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-      total=(d&&(d.total!=null?d.total:d.count))!=null?(d.total!=null?d.total:d.count):null; sync();
-    }).catch(function(){ total=null; sync(); });
+      total=d&&(d.total!=null?d.total:d.count); if(total==null) total=null; schedule();
+    }).catch(function(){ total=null; schedule(); });
   }
   load();
-  new MutationObserver(sync).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  new MutationObserver(function(muts){
+    if(busy) return;
+    for(var i=0;i<muts.length;i++){
+      var t=muts[i].target;
+      if(t && t.id==='visitCounterCard' || (t&&t.closest&&t.closest('#visitCounterCard'))) continue;
+    }
+    schedule();
+  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 })();
 </script>
 </body></html>
