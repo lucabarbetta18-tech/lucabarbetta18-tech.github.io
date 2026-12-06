@@ -1279,8 +1279,7 @@ document.addEventListener('click',function(){setTimeout(fitRosterTags,80)});
       if(tech && grid){
         ensureCard(grid);
         var v=document.getElementById('visitCounterValue');
-        var txt=total==null?'—':Number(total).toLocaleString('it-IT');
-        if(v && v.textContent!==txt) v.textContent=txt;
+        if(v && !v.__badge){ v.__badge=true; v.innerHTML='<img src="'+base+'.svg?view=total" alt="Visite totali alla dashboard" style="display:block;max-width:100%;height:auto;margin:0 auto">'; }
       } else if(el){ el.remove(); }
     } finally { busy=false; }
   }
@@ -1290,9 +1289,7 @@ document.addEventListener('click',function(){setTimeout(fitRosterTags,80)});
   }
   function load(){
     var beacon=new Image(); beacon.src=base+'.svg?view=total&t='+Date.now();
-    fetch(base+'.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-      total=d&&(d.total!=null?d.total:d.count); if(total==null) total=null; schedule();
-    }).catch(function(){ total=null; schedule(); });
+    schedule();
   }
   load();
   new MutationObserver(function(muts){
